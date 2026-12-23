@@ -1,0 +1,5 @@
+# Integrate the JVM socket adapter without weakening the portable API
+
+Merged the socket feature as a second parent of the accepted session baseline. An independent clean build of `470cb8c4fef6795c4134584b014fd4998bfadf4c` executed 71 publication tasks into a file-based Maven repository. The seven roots contain 28 versioned JAR, KLIB, POM and Gradle metadata files. The staged adapter JVM JAR has SHA-256 `6a9029711d55e7b369a6c1c22aacb8f8969deb48be3d1a3af34cc67653d110c0`. Jetty 12.1.16 is a runtime implementation dependency, not an exported JVM type or a portable API dependency.
+
+The producer recorded 18 adapter test cases plus 25 portable cases on each of JVM and Wasm/Node. A real socket upgrade cancellation initially failed the held-TCP check; the feature repaired it and retested the connection and refund rather than treating an application-only cancel event as proof. The project README now explains lifecycle accounting, trust boundaries, local-vs-network acknowledgment and what is not supported. No remote deployment or performance benchmark is claimed.

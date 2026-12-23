@@ -1,14 +1,21 @@
 # Pathway
 
-A transport library for ordered, complete binary messages. The portable core contains **no socket, TLS implementation or application-specific protocol**. The first release slice exposes a single-owner session state machine, bounded queues and revocable read/write borrows; the independent testkit provides a deterministic in-memory echo.
+Упорядоченная доставка **целых бинарных сообщений** с ограниченными очередями. Эта библиотека не декодирует прикладные сообщения. Успешный `send` означает только локальное принятие буфера, а не выполнение операции другой стороной.
 
-- `pathway-session`: admission, per-direction and group quotas, retained/in-flight ownership, monotonic deadlines and idempotent terminal cleanup.
-- `pathway-testkit`: a controlled two-endpoint binary echo for integration tests.
+| Модуль | Назначение |
+| --- | --- |
+| `pathway-session` | Переносимый контракт с единственным владельцем: квоты байтов и сообщений, время удержания, отзыв заимствованного буфера, повторобезопасное завершение. Работает на JVM и Wasm/Node без сокетов. |
+| `pathway-testkit` | Детерминированное эхо в памяти. Это тестовый инструмент, не сетевой адаптер. |
+| `pathway-websocket-jvm` | Реальные JVM-клиент и сервер WebSocket. Jetty 12.1.16 остаётся внутренней зависимостью; в публичной сигнатуре нет типов Jetty. Прикладной код получает `SocketPeer`, передаёт отдельные binary messages и забирает собственные копии из `poll()`. |
+
+Для локального теста можно использовать `listenLoopback`; для TLS задайте `listenTls`, ключ сервера и доверие клиента. Имя узла и цепочка сертификата проверяются стандартными средствами JVM. В публичной сети не заменяйте проверку доверия на тестовый доверенный сертификат и не принимайте обычный `ws` за шифрованное соединение. Переадресации при подключении автоматически не выполняются. TLS не заменяет проверку пользователя на уровне приложения.
+
+`SocketOptions` ограничивает подключения, незавершённые upgrade, размер целого сообщения, количество частей, удерживаемые байты и время сборки. Пустое сообщение также занимает слот. `would block` требует обратного давления, а не бесконечной очереди в вызывающем коде. Отмена собственного незавершённого upgrade не закрывает соседние соединения. Границы приложения не являются гарантией общего RSS, мгновенного TCP ACK или отсутствия блокировки следующих сообщений при потере TCP-сегмента.
 
 ```sh
-./gradlew --no-daemon check
+./gradlew --no-daemon -Pkotlin.js.yarn=false check
 ./gradlew --no-daemon publishAllPublicationsToStagingRepository \
-  -PartifactVersion=<unique-source-version> -PstagingRepository=<absolute-directory>
+  -PartifactVersion=<уникальная-версия-ревизии> -PstagingRepository=<абсолютный-каталог>
 ```
 
-The JVM and Wasm/Node variants are verified separately. Returned `ACCEPTED` means local admission, not peer processing. An in-flight write retains its reservation until completion, failure or close. Copy borrowed data only when ownership must outlive the callback. Staging is local and does not publish to an external service.
+Тесты JVM открывают реальные временные loopback-соединения, включая проверку доверенного/недоверенного TLS, фрагментации, отмены и независимого процесса. Для Wasm проверяется только переносимый session/testkit. Публикация в staging локальная; этот модуль не предоставляет браузерный WebSocket, UDP/QUIC, игровой протокол или удалённый сервис.
