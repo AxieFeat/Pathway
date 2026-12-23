@@ -1,0 +1,11 @@
+# Isolate JVM reconnect ownership
+
+Added an opt-in controller around an existing asynchronous client, without changing its interface, URI policy, certificate configuration or stable session API. A controller permits one pending acquisition for one URI. `open()` starts initial acquisition; `recoverAfter(status)` starts a fresh episode after explicit link loss. An intentional local abort must not be passed as an abnormal network failure. No successful handoff automatically starts another episode. Release and authentication of each delivered peer belong to its caller.
+
+The controller arms at most one timer and tracks at most one native dial per episode. One daemon scheduler serves all controllers, and cancelled timers are removed. Stale native successes are closed, not published. Terminal cleanup retires the controller slot before publishing the public future; completion runs outside the timer and transport I/O thread. The ticket exposes a read-only completion stage plus an explicit cancellation operation. It does not expose a queue or a send operation, so no previous data or operation can be replayed automatically.
+
+Only known connection loss, timeouts and selected transient upgrade statuses permit bounded retries. Trust errors, protocol errors, explicit cancellation, unrecognized failures, and the remaining HTTP rejections stop. A nested trust rejection wins over an outer generic socket error. A caller-provided invalid jitter offset stops the episode and refunds resources. These fixtures also simulate a platform dial that ignores cancel and later produces an actual peer object; an old ticket cannot cancel or complete its replacement.
+
+Typical integration: when an established link is involuntarily lost, call `controller.recoverAfter(observedCloseStatus)`. Pass the resulting `ticket.connection` to application-owned negotiation, ideally using `thenAcceptAsync` and its own executor. On intentional shutdown call `ticket.cancel()` or `controller.close()` rather than treating a local abort as recoverable link loss. Neither transport success nor a socket write is an application receipt.
+
+Deadlines govern whether a connection can be accepted even after a late host wake. They are not hard real-time guarantees; a custom transport must honor its asynchronous dial contract, and a jitter source must return promptly.
