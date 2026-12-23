@@ -1,5 +1,14 @@
 # Pathway
 
-Переносимая библиотека для передачи ограниченных по размеру бинарных сообщений. Компонент session отвечает за владение кадрами, очереди, backpressure и закрытие; testkit проверяет контракты с изолированным endpoint. Содержимое сообщений и правила приложения библиотеке неизвестны.
+A transport library for ordered, complete binary messages. The portable core contains **no socket, TLS implementation or application-specific protocol**. The first release slice exposes a single-owner session state machine, bounded queues and revocable read/write borrows; the independent testkit provides a deterministic in-memory echo.
 
-Начальный build increment даёт JVM и wasmJs-артефакты, а не готовый WebSocket engine. JDK 25, Gradle Wrapper 9.9.4, Kotlin 2.4.21. Публикация по умолчанию локальна: `./gradlew publishAllPublicationsToStagingRepository` или `-PstagingRepository=<абсолютный каталог>`. Координаты: `pathway.messaging:pathway-session` и `pathway.messaging:pathway-testkit`. См. [правила](AGENTS.md). Доступ к внешним системам для release не требуется и не разрешается самим этим шагом.
+- `pathway-session`: admission, per-direction and group quotas, retained/in-flight ownership, monotonic deadlines and idempotent terminal cleanup.
+- `pathway-testkit`: a controlled two-endpoint binary echo for integration tests.
+
+```sh
+./gradlew --no-daemon check
+./gradlew --no-daemon publishAllPublicationsToStagingRepository \
+  -PartifactVersion=<unique-source-version> -PstagingRepository=<absolute-directory>
+```
+
+The JVM and Wasm/Node variants are verified separately. Returned `ACCEPTED` means local admission, not peer processing. An in-flight write retains its reservation until completion, failure or close. Copy borrowed data only when ownership must outlive the callback. Staging is local and does not publish to an external service.
