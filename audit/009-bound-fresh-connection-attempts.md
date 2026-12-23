@@ -1,0 +1,7 @@
+# Bound fresh connection attempts in portable code
+
+Added a common policy for a single explicitly requested acquisition episode. The first dial is immediate. Later delays use equal jitter between half (rounded up) and the exponentially growing ceiling; both the ceiling and the number of attempts are capped. The injected jitter source only chooses a bounded scheduling offset. No platform clock, executable task, buffer, application message or old connection lives in the policy. Whole-millisecond durations avoid cross-target rounding surprises. The implementation refuses invalid inputs instead of treating them as unlimited.
+
+The owner supplies elapsed monotonic time. The total deadline includes both waiting and dialing. The attempt deadline is shortened to that total; landing exactly on a deadline cannot transfer a peer. A late wake does not try to catch up missed attempts. Each permit has object identity as well as an ordinal: a callback for attempt one in a different episode is not a callback for this episode. The owner must close a native peer that arrives after its permit expired.
+
+The common fixtures cover low and high jitter, cap saturation, first and last attempts, exact deadlines, a far-late wake, backward time, invalid jitter, cancellation, stale and foreign identity, and a narrow retry allowlist. Normal, unknown, trust and protocol closure are intentionally not classified as transient.
