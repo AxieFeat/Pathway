@@ -17,3 +17,5 @@ rootProject.name = "pathway"
 
 include(":pathway-session", ":pathway-testkit")
 include(":pathway-websocket-jvm")
+
+include(":pathway-websocket-testkit-jvm")
