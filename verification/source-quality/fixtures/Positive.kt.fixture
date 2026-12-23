@@ -1,0 +1,6 @@
+package check.fixture
+
+/**
+ * Identifies a known-good declaration for the scanner.
+ */
+public object Positive

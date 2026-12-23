@@ -1,0 +1,47 @@
+name: Verify the build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the wrapper and convention inputs before execution
+        run: |
+          echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
+          python3 verification/preflight.py
+      - name: Install the pinned Temurin 25 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/temurin25.tar.gz"
+          url='https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz'
+          curl --fail --location --retry 3 "$url" --output "$archive"
+          echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/temurin25"
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/temurin25" --strip-components=1
+          echo "JAVA_HOME=$RUNNER_TEMP/temurin25" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/temurin25/bin" >> "$GITHUB_PATH"
+      - name: Run positive and negative source-policy controls
+        run: ./gradlew --no-daemon -p verification/source-quality verifyStyle
+      - name: Check and stage portable artifacts without credentials
+        run: ./gradlew --no-daemon -Pkotlin.js.yarn=false check publishAllPublicationsToStagingRepository "-PstagingRepository=$RUNNER_TEMP/staging"
+      - name: Reject unreviewed web package-lock drift
+        run: |
+          git ls-files --error-unmatch kotlin-js-store/wasm/package-lock.json
+          git diff --exit-code -- kotlin-js-store/wasm/package-lock.json

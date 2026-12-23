@@ -1,0 +1,21 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: true
+
+style:
+  active: true
+  WildcardImport:
+    active: true
+    excludeImports: []
+  MaxLineLength:
+    active: true
+    maxLineLength: 150
+
+comments:
+  active: true
+  OutdatedDocumentation:
+    active: true
+    allowParamOnConstructorProperties: true

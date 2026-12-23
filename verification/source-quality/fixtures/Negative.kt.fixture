@@ -1,0 +1,8 @@
+package check.fixture
+
+import kotlin.collections.*
+
+/**
+ * Contains a forbidden wildcard import for the negative control.
+ */
+public object Negative
