@@ -1,14 +1,12 @@
-@file:Suppress("UnstableApiUsage")
-
-rootProject.name = "build-logic"
+rootProject.name = "game-build-logic"
 
 dependencyResolutionManagement {
     repositories {
-        gradlePluginPortal()
         mavenCentral()
+        gradlePluginPortal()
     }
+
     versionCatalogs {
-        register("libs") { from(files("../gradle/libs.versions.toml")) }
+        create("libs") { from(files("../gradle/libs.versions.toml")) }
     }
 }
-

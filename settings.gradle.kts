@@ -1,17 +1,3 @@
-@file:Suppress("UnstableApiUsage")
-
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
-rootProject.name = "Pathway"
-
-dependencyResolutionManagement {
-    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
-
-    repositories {
-        mavenCentral()
-    }
-}
-
 pluginManagement {
     includeBuild("build-logic")
 
@@ -21,10 +7,12 @@ pluginManagement {
     }
 }
 
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
 }
 
-include("pathway-common")
-include("pathway-server")
-include("pathway-client")
+rootProject.name = "pathway"
+
+include(":pathway-session", ":pathway-testkit")
