@@ -6,6 +6,8 @@ import pathway.session.reconnect.ReconnectFailure
 import pathway.session.reconnect.ReconnectJitter
 import pathway.session.reconnect.ReconnectPolicy
 import pathway.websocket.JvmWebSocketClient
+import pathway.websocket.TerminationOrigin
+import pathway.websocket.TransportTermination
 
 /**
  * Owns at most one pending acquisition for a fixed URI. It does not own the underlying client, any handed-off peer, or application state.
@@ -45,6 +47,26 @@ public class JvmReconnectController(
      */
     @Throws(IllegalStateException::class)
     public fun recoverAfter(previousCloseStatus: Int): ReconnectTicket = start(ReconnectFailure.fromCloseStatus(previousCloseStatus))
+
+    /**
+     * Requests a fresh peer with known terminal provenance. Caller cancellation, requested close, policy/deadline
+     * closure and unknown provenance never initiate another dial, regardless of the raw status.
+     *
+     * @param previous Exact terminal observation from the retired connection.
+     * @return One bounded acquisition, or a terminal refusal without network access.
+     * @throws IllegalStateException If this controller is closed or already has an active acquisition.
+     */
+    @Throws(IllegalStateException::class)
+    public fun recoverAfter(previous: TransportTermination): ReconnectTicket {
+        val failure = when (previous.origin) {
+            TerminationOrigin.PEER_CLOSE, TerminationOrigin.TRANSPORT_FAILURE -> ReconnectFailure.fromCloseStatus(previous.status)
+            TerminationOrigin.LOCAL_REQUEST -> ReconnectFailure.NORMAL
+            TerminationOrigin.LOCAL_CANCEL -> ReconnectFailure.CANCELLED
+            else -> ReconnectFailure.REFUSED
+        }
+
+        return start(failure)
+    }
 
     /**
      * Stops the current acquisition and rejects new ones. The reusable transport client and transferred peers remain caller-owned.

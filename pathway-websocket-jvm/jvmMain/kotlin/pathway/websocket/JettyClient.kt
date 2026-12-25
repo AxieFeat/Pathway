@@ -12,14 +12,18 @@ import org.eclipse.jetty.util.ssl.SslContextFactory
 import org.eclipse.jetty.websocket.client.ClientUpgradeRequest
 import org.eclipse.jetty.websocket.client.WebSocketClient
 
-internal class JettyClient(private val engine: WebSocketClient, private val hub: SocketHub) : JvmWebSocketClient {
+internal class JettyClient(private val engine: WebSocketClient, private val hub: SocketHub) : TrackedWebSocketClient {
 
     override val usage: SocketUsage
         get() = hub.usage
 
+    override val writerUsage: TrackedWriterUsage
+        get() = hub.writerUsage
+
     override fun connect(uri: URI): CompletableFuture<SocketPeer> {
         require(isEndpoint(uri)) { INVALID_ENDPOINT }
-        val peer = hub.reserve(isInbound = false) ?: return CompletableFuture.failedFuture(RejectedExecutionException(CAPACITY_EXHAUSTED))
+        val peer = hub.reserve(isInbound = false, secureExpected = uri.scheme.equals(SECURE_SCHEME, ignoreCase = true))
+                ?: return CompletableFuture.failedFuture(RejectedExecutionException(CAPACITY_EXHAUSTED))
         val result = CompletableFuture<SocketPeer>()
 
         try {
@@ -59,6 +63,7 @@ internal class JettyClient(private val engine: WebSocketClient, private val hub:
     override fun close() {
         hub.close()
         engine.stop()
+        if (engine.isStopped) hub.writerEngineStopped()
     }
 
     private fun isEndpoint(uri: URI): Boolean {
@@ -77,8 +82,11 @@ internal class JettyClient(private val engine: WebSocketClient, private val hub:
         private const val CAPACITY_EXHAUSTED = "No client admission slot is available."
         private val LOOPBACK_LITERALS = setOf("127.0.0.1", "[::1]", "[0:0:0:0:0:0:0:1]")
 
-        fun open(options: SocketOptions, trust: KeyStore?): JettyClient {
-            val hub = SocketHub(options)
+        fun open(
+            options: SocketOptions, trust: KeyStore?, trackedLimits: TrackedWriteLimits? = null,
+            writer: NativeBinaryWriter = NativeBinaryWriter.DIRECT,
+        ): JettyClient {
+            val hub = SocketHub(options, trackedLimits, writer)
             val ssl = SslContextFactory.Client()
             ssl.endpointIdentificationAlgorithm = "HTTPS"
             if (trust != null) ssl.trustStore = trust
@@ -105,6 +113,7 @@ internal class JettyClient(private val engine: WebSocketClient, private val hub:
             } catch (failure: Exception) {
                 hub.close()
                 client.stop()
+                if (client.isStopped) hub.writerEngineStopped()
                 throw failure
             }
         }

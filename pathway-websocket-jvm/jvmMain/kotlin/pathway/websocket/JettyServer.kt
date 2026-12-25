@@ -20,22 +20,29 @@ internal class JettyServer(
     private val engine: Server,
     private val hub: SocketHub,
     override val port: Int,
-) : JvmWebSocketServer {
+) : TrackedWebSocketServer {
 
     override val usage: SocketUsage
         get() = hub.usage
+
+    override val writerUsage: TrackedWriterUsage
+        get() = hub.writerUsage
 
     override fun pollAccepted(): SocketPeer? = hub.pollAccepted()
 
     override fun close() {
         hub.close()
         engine.stop()
+        if (engine.isStopped) hub.writerEngineStopped()
     }
 
     companion object {
 
-        fun open(address: InetSocketAddress, options: SocketOptions, context: SSLContext?): JettyServer {
-            val hub = SocketHub(options)
+        fun open(
+            address: InetSocketAddress, options: SocketOptions, context: SSLContext?, trackedLimits: TrackedWriteLimits? = null,
+            writer: NativeBinaryWriter = NativeBinaryWriter.DIRECT,
+        ): JettyServer {
+            val hub = SocketHub(options, trackedLimits, writer)
             val server = Server()
 
             try {
@@ -53,7 +60,7 @@ internal class JettyServer(
                     container.addMapping(JvmWebSocketServer.PATH) { request, response, callback ->
                         // Keep the relationship between wire parts and retained payload capacity explicit.
                         response.extensions = emptyList()
-                        val peer = hub.reserve(isInbound = true)
+                        val peer = hub.reserve(isInbound = true, secureExpected = context != null)
                         if (peer == null) Response.writeError(request, response, callback, HttpStatus.SERVICE_UNAVAILABLE_503)
                         peer
                     }
@@ -65,6 +72,7 @@ internal class JettyServer(
             } catch (failure: Exception) {
                 hub.close()
                 server.stop()
+                if (server.isStopped) hub.writerEngineStopped()
                 throw failure
             }
         }

@@ -52,5 +52,20 @@ public interface JvmWebSocketClient : AutoCloseable {
         public fun open(options: SocketOptions = SocketOptions(), trustedCertificates: KeyStore? = null): JvmWebSocketClient {
             return JettyClient.open(options, trustedCertificates)
         }
+
+        /**
+         * Starts an explicitly selected single tracked-write client, using the same TLS and endpoint validation.
+         * @param options Admission and session limits.
+         * @param limits Separate local detached-write credit.
+         * @param trustedCertificates Optional trusted CA store; null selects system trust.
+         * @return Client whose established peers implement [TrackedSocketPeer].
+         * @throws Exception If the engine cannot start.
+         */
+        @JvmStatic
+        @Throws(Exception::class)
+        public fun openTracked(
+            options: SocketOptions = SocketOptions(), limits: TrackedWriteLimits = TrackedWriteLimits(),
+            trustedCertificates: KeyStore? = null,
+        ): TrackedWebSocketClient = JettyClient.open(options, trustedCertificates, limits)
     }
 }

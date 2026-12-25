@@ -74,6 +74,36 @@ public interface JvmWebSocketServer : AutoCloseable {
             return JettyServer.open(address, options, context)
         }
 
+        /**
+         * Starts the selected single tracked-write development listener, restricted to numeric IPv4 loopback.
+         * @param options Admission and session limits.
+         * @param limits Separate local detached-write credit.
+         * @param port Local port; zero chooses an ephemeral port.
+         * @return Listener whose accepted peers implement [TrackedSocketPeer].
+         * @throws Exception If startup fails.
+         */
+        @JvmStatic
+        @Throws(Exception::class)
+        public fun listenLoopbackTracked(
+            options: SocketOptions = SocketOptions(), limits: TrackedWriteLimits = TrackedWriteLimits(), port: Int = 0,
+        ): TrackedWebSocketServer = JettyServer.open(InetSocketAddress(LOOPBACK, port), options, null, limits)
+
+        /**
+         * Starts the selected single tracked-write WSS endpoint using the caller's initialized server TLS context.
+         * @param address Interface and port on which to bind.
+         * @param context Initialized server-side TLS context.
+         * @param options Admission and session limits.
+         * @param limits Separate local detached-write credit.
+         * @return Listener whose accepted peers implement [TrackedSocketPeer].
+         * @throws Exception If startup fails.
+         */
+        @JvmStatic
+        @Throws(Exception::class)
+        public fun listenTlsTracked(
+            address: InetSocketAddress, context: SSLContext, options: SocketOptions = SocketOptions(),
+            limits: TrackedWriteLimits = TrackedWriteLimits(),
+        ): TrackedWebSocketServer = JettyServer.open(address, options, context, limits)
+
         private const val LOOPBACK = "127.0.0.1"
     }
 }

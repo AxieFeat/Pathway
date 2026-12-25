@@ -28,6 +28,7 @@ internal class JettyReadEvents(
                         peer.reject(StatusCode.BAD_DATA)
                     }
                     Frame.Type.CLOSE -> {
+                        peer.noteOrigin(TerminationOrigin.PEER_CLOSE)
                         peer.core.peerClosed()
                         peer.engineIsClosing(frame.closeStatus?.statusCode() ?: StatusCode.NO_CODE)
                     }

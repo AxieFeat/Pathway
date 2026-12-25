@@ -5,9 +5,15 @@ import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import pathway.session.SessionGroup
 
-internal class SocketHub(val options: SocketOptions) : AutoCloseable {
+internal class SocketHub(
+    val options: SocketOptions,
+    trackedLimits: TrackedWriteLimits? = null,
+    val writer: NativeBinaryWriter = NativeBinaryWriter.DIRECT,
+) : AutoCloseable {
 
     private val group = SessionGroup.create(options.maxConnections, options.maxBytes, options.maxMessages)
+    private val writers = trackedLimits?.let(::NativeWriteLedger)
+    val isTracked: Boolean get() = writers != null
     private val peers = LinkedHashSet<JettyPeer>()
     private val unclaimed = LinkedHashSet<JettyPeer>()
     private val timer = ScheduledThreadPoolExecutor(1) { task ->
@@ -21,17 +27,27 @@ internal class SocketHub(val options: SocketOptions) : AutoCloseable {
     val usage: SocketUsage
         get() = synchronized(this) { SocketUsage(peers.size, group.retainedBytes, group.retainedMessages, assemblyBytes) }
 
+    val writerUsage: TrackedWriterUsage
+        get() = synchronized(this) { writers?.usage ?: TrackedWriterUsage(0L, 0, 0L, 0) }
+
     init {
+        require(trackedLimits == null || trackedLimits.maxDetachedBytes >= options.session.messageBytes) {
+            "Tracked writer credit must fit one maximum-size message."
+        }
         timer.removeOnCancelPolicy = true
     }
 
     @Synchronized
-    fun reserve(isInbound: Boolean): JettyPeer? {
+    fun reserve(isInbound: Boolean, secureExpected: Boolean = false): JettyPeer? {
         // Keep a platform slot until the socket really closes, even if its application queues have already been released.
         if (isClosed || peers.size >= options.maxConnections) return null
 
         val core = group.tryOpen(options.session) ?: return null
-        val peer = JettyPeer(this, core, isInbound)
+        val peer = if (isTracked) {
+            TrackedJettyPeer(this, core, isInbound, secureExpected)
+        } else {
+            JettyPeer(this, core, isInbound, secureExpected)
+        }
         peers.add(peer)
         if (deadlines == null) {
             deadlines = timer.scheduleWithFixedDelay(::drive, TICK_MILLIS, TICK_MILLIS, TimeUnit.MILLISECONDS)
@@ -64,6 +80,22 @@ internal class SocketHub(val options: SocketOptions) : AutoCloseable {
             deadlines?.cancel(false)
             deadlines = null
         }
+    }
+
+    fun reserveWriter(bytes: Int): NativeWriteLedger.Credit? = writers?.reserve(bytes)
+
+    fun detachWriter(credit: NativeWriteLedger.Credit) {
+        checkNotNull(writers).detach(credit)
+    }
+
+    fun releaseWriter(credit: NativeWriteLedger.Credit) {
+        checkNotNull(writers).release(credit)
+    }
+
+    @Synchronized
+    fun writerEngineStopped() {
+        check(isClosed)
+        writers?.stopped()
     }
 
     fun canReceive(amount: Int, bytes: Int, messages: Int): Boolean {
