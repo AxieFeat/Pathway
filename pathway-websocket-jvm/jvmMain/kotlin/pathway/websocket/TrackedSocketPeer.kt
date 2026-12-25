@@ -19,8 +19,8 @@ public interface TrackedSocketPeer : SocketPeer {
     public val terminationDetail: TransportTermination?
 
     /**
-     * Actual established transport security. True only for the configured/requested verified TLS connection.
-     * This is not application authentication and remains false for plaintext loopback.
+     * Actual established transport security. True only for actual TLS on the configured listener or verified WSS client.
+     * This is not client-certificate or application authentication and remains false for plaintext loopback.
      */
     public val secureTransport: Boolean
 

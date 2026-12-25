@@ -102,7 +102,7 @@ internal open class JettyPeer(
     }
 
     override fun onWebSocketError(cause: Throwable) {
-        if (cause is CloseException) {
+        if (cause is CloseException && cause.statusCode != StatusCode.ABNORMAL) {
             // The engine has already initiated its protocol close; do not replace that frame with a disconnect.
             synchronized(hub) {
                 peer.noteOrigin(TerminationOrigin.LOCAL_POLICY)
@@ -116,7 +116,9 @@ internal open class JettyPeer(
 
     override fun onWebSocketClose(statusCode: Int, reason: String?, callback: Callback) {
         callback.succeed()
-        finish(statusCode, isAbort = false)
+        // A genuine engine-only abnormal close cannot be a decoded wire CLOSE. Previously noted local intent still wins.
+        val origin = if (statusCode == StatusCode.ABNORMAL) TerminationOrigin.TRANSPORT_FAILURE else TerminationOrigin.UNKNOWN
+        finish(statusCode, isAbort = false, origin = origin)
     }
 
     fun drive() {
