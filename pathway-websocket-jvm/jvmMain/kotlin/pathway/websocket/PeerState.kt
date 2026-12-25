@@ -10,6 +10,10 @@ import pathway.session.WebSocketSession
 internal class PeerState(private val hub: SocketHub, val core: WebSocketSession) {
 
     val assembler = BinaryAssembler(hub)
+    val trackedWriter = if (hub.isTracked) TrackedPeerState(hub, core) else null
+
+    var origin: TerminationOrigin? = null
+        private set
 
     var socket: Session? = null
     var isDone = false
@@ -27,9 +31,14 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
         if (rejection != null) reject(rejection)
     }
 
+    fun noteOrigin(value: TerminationOrigin) {
+        if (origin == null) origin = value
+    }
+
     fun reject(code: Int) {
         if (isDone || localCode != null) return
 
+        noteOrigin(TerminationOrigin.LOCAL_POLICY)
         localCode = code
         assembler.clear()
         if (code == StatusCode.BAD_DATA) core.receiveText() else core.cancel()
@@ -45,6 +54,10 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
         val now = System.nanoTime()
         val remote = socket ?: return pendingHandshake(now)
         core.tick()
+        if (trackedWriter?.expired() == true) {
+            noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
+            return EngineAction.Abort(StatusCode.TRY_AGAIN_LATER)
+        }
         if (assembler.isExpired(now)) reject(StatusCode.POLICY_VIOLATION)
         if (core.state != SessionState.OPEN) assembler.clear()
 
@@ -52,9 +65,13 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
         if (sent != null && now - sent >= hub.options.session.closeGrace.inWholeNanoseconds) {
             return EngineAction.Abort(localCode ?: StatusCode.ABNORMAL)
         }
-        if (core.closeReason == CloseReason.CLOSE_TIMEOUT) return EngineAction.Abort(StatusCode.ABNORMAL)
+        if (core.closeReason == CloseReason.CLOSE_TIMEOUT) {
+            noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
+            return EngineAction.Abort(StatusCode.ABNORMAL)
+        }
 
         if (localCode == null && core.state == SessionState.CLOSED) {
+            if (core.closeReason == CloseReason.BACKLOG_EXPIRED) noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
             localCode = when (core.closeReason) {
                 CloseReason.BACKLOG_EXPIRED -> StatusCode.TRY_AGAIN_LATER
                 CloseReason.MESSAGE_TOO_LARGE -> StatusCode.MESSAGE_TOO_LARGE
@@ -80,11 +97,22 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
         val lease = core.nextWrite() ?: return null
 
         // The asynchronous engine may read past cancellation. Its detached staging holds at most one whole write per peer.
-        return EngineAction.Write(remote, lease, lease.bytes.copy())
+        val payload = try {
+            lease.bytes.copy()
+        } catch (failure: OutOfMemoryError) {
+            trackedWriter?.terminate(TerminationOrigin.TRANSPORT_FAILURE)
+            core.cancel()
+            throw failure
+        }
+
+        return EngineAction.Write(remote, lease, payload, trackedWriter?.detach())
     }
 
     private fun pendingHandshake(now: Long): EngineAction? {
-        if (now - started >= hub.options.connectTimeout.inWholeNanoseconds) return EngineAction.Abort(StatusCode.ABNORMAL)
+        if (now - started >= hub.options.connectTimeout.inWholeNanoseconds) {
+            noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
+            return EngineAction.Abort(StatusCode.ABNORMAL)
+        }
 
         return null
     }

@@ -38,7 +38,7 @@ internal class ReconnectRun(
     fun start(previous: ReconnectFailure?) {
         if (previous != null && !previous.retryable) {
             synchronized(this) { last = previous }
-            finish(ReconnectStop.PERMANENT_FAILURE)
+            finish(if (previous == ReconnectFailure.CANCELLED) ReconnectStop.CANCELLED else ReconnectStop.PERMANENT_FAILURE)
         } else {
             val next = synchronized(this) {
                 if (isDone) return

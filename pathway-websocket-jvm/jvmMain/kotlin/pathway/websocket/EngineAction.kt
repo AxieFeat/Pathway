@@ -7,7 +7,7 @@ internal sealed interface EngineAction {
 
     data class Read(val socket: Session) : EngineAction
 
-    data class Write(val socket: Session, val lease: OutboundWrite, val payload: ByteArray) : EngineAction
+    data class Write(val socket: Session, val lease: OutboundWrite, val payload: ByteArray, val tracked: TrackedWrite? = null) : EngineAction
 
     data class Close(val socket: Session, val code: Int) : EngineAction
 
