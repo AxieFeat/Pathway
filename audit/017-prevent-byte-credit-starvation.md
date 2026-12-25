@@ -1,0 +1,5 @@
+# Prevent a small-message credit monopoly
+
+The first lane-ready class now holds its weighted turn while waiting for shared peer byte credit. Previously an indefinitely renewed one-byte control entry could spend the entire one-byte peer quantum on every arbitration, leaving a lane-ready larger reliable entry permanently ineligible. Other ready peers can continue while the blocked peer accumulates credit. When all peers are blocked, examine at most the finite lane-head credit thresholds and choose the first threshold that permits a real next turn rather than spinning through empty rounds or granting an impossible class turn.
+
+Added exact deterministic regression: sustained one-byte control at one-byte quantum serves a queued 64-byte bulk frame on the 65th selection, then continues pending control. A separate mixed-peer case requires bulk service within 128 selections and independent control progress. The test clock does not advance in this arbitration-only check; the existing deadline tests remain separate. No wall-time or throughput claim.

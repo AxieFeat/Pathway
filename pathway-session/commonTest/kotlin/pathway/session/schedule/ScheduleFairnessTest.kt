@@ -67,6 +67,55 @@ internal class ScheduleFairnessTest {
     }
 
     @Test
+    fun continuousOneByteControlCannotStarveMaximumBulkAtOneByteQuantum() {
+        val group = OutboundScheduler<String>(OutboundScheduleLimits(maxMessageBytes = 64, quantumBytes = 1), TestTimeSource())
+        val peer = assertNotNull(group.tryOpen())
+        assertEquals(ScheduleOffer.ACCEPTED, peer.offer(TrafficClass.BULK, "bulk", 64))
+        repeat(64) {
+            assertEquals(ScheduleOffer.ACCEPTED, peer.offer(TrafficClass.CONTROL, "control", 1))
+            val control = assertNotNull(group.claimNext(setOf(peer)))
+            assertEquals(TrafficClass.CONTROL, control.traffic)
+            assertTrue(control.handedOff(1))
+            assertTrue(control.complete())
+        }
+        assertEquals(ScheduleOffer.ACCEPTED, peer.offer(TrafficClass.CONTROL, "control", 1))
+        val bulk = assertNotNull(group.claimNext(setOf(peer)))
+        assertEquals(TrafficClass.BULK, bulk.traffic)
+        assertTrue(bulk.handedOff(64))
+        assertTrue(bulk.complete())
+        assertEquals(TrafficClass.CONTROL, assertNotNull(group.claimNext(setOf(peer))).traffic)
+    }
+
+    @Test
+    fun anotherReadyPeerContinuesWhileLargeSelectedClassAccumulatesSharedCredit() {
+        val group = OutboundScheduler<String>(OutboundScheduleLimits(maxMessageBytes = 64, quantumBytes = 1), TestTimeSource())
+        val first = assertNotNull(group.tryOpen())
+        val second = assertNotNull(group.tryOpen())
+        first.offer(TrafficClass.BULK, "bulk", 64)
+        var bulkServed = false
+        var independent = 0
+        repeat(128) {
+            if (bulkServed) return@repeat
+            for (peer in listOf(first, second)) {
+                if (peer.usage.controlEntries == 0) assertEquals(ScheduleOffer.ACCEPTED, peer.offer(TrafficClass.CONTROL, "control", 1))
+            }
+
+            val selection = assertNotNull(group.claimNext(linkedSetOf(second, first)))
+            if (selection.traffic == TrafficClass.BULK) {
+                assertEquals(first.id, selection.peer.id)
+                bulkServed = true
+            } else if (selection.peer === second) {
+                independent++
+            }
+
+            assertTrue(selection.handedOff(selection.reservedBytes))
+            assertTrue(selection.complete())
+        }
+        assertTrue(bulkServed)
+        assertTrue(independent >= 32)
+    }
+
+    @Test
     fun conservativeReservationSurvivesUntilActualOwnerCompletionAndDeferRestoresHead() {
         val group = OutboundScheduler<String>(timeSource = TestTimeSource())
         val peer = assertNotNull(group.tryOpen())

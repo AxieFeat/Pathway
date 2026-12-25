@@ -13,12 +13,20 @@ internal class ScheduleCredit(private val limits: OutboundScheduleLimits) {
         }
     }
 
-    fun choice(heads: List<ScheduledRecord<*>?>): LaneChoice? {
+    fun choice(heads: List<ScheduledRecord<*>?>): LaneChoice? = choiceAt(heads, 0L)
+
+    private fun choiceAt(heads: List<ScheduledRecord<*>?>, rounds: Long): LaneChoice? {
+        val available = minOf(peerCap(), peer + rounds * limits.quantumBytes)
         for (offset in ORDER.indices) {
             val slot = (cursor + offset) % ORDER.size
             val index = ORDER[slot]
             val record = heads[index] ?: continue
-            if (record.cost <= peer && record.cost <= lanes[index]) return LaneChoice(index, slot)
+            val lane = minOf(laneCap(index), lanes[index] + rounds * laneQuantum(index))
+            if (record.cost > lane) continue
+
+            // A ready class keeps its weighted turn while waiting for shared byte credit; cheaper classes
+            // cannot spend that credit forever and starve a maximum-size frame on this same peer.
+            return if (record.cost <= available) LaneChoice(index, slot) else null
         }
         return null
     }
@@ -30,7 +38,10 @@ internal class ScheduleCredit(private val limits: OutboundScheduleLimits) {
             val record = heads[index] ?: continue
             val peerRounds = roundsFor(record.cost - peer, limits.quantumBytes.toLong())
             val laneRounds = roundsFor(record.cost - lanes[index], laneQuantum(index))
-            minimum = minOf(minimum, maxOf(peerRounds, laneRounds))
+            val rounds = maxOf(peerRounds, laneRounds)
+            // An earlier class can become ready as credit advances. Test only the finite head thresholds,
+            // not every intervening quantum, and select the earliest threshold permitting the actual next turn.
+            if (rounds < minimum && choiceAt(heads, rounds) != null) minimum = rounds
         }
         return minimum
     }
