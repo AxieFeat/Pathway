@@ -7,6 +7,7 @@ import kotlin.time.TimeSource
  * The application encodes and assigns any sequence after selection, never from a scheduler callback.
  * Only peers with an available writer belong in [claimNext]'s ready set. Credit is local, not throughput or delivery.
  *
+ * @param T Caller-immutable value type, not a pre-assigned reliable wire sequence.
  * @param limits Explicit group, peer, classification and residence bounds.
  * @param timeSource Monotonic owner time, normally the platform monotonic clock.
  */
