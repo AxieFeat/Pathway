@@ -20,8 +20,9 @@ internal class RelayPair(
     private val born = clock.now()
     private val connectBy = born + config.connectTimeout.inWholeNanoseconds
     private val expireBy = born + config.maxConnectionAge.inWholeNanoseconds
-    private lateinit var clientKey: SelectionKey
-    private lateinit var backendKey: SelectionKey
+    // Registration can fail after opening just one channel's selector key.
+    private var clientKey: SelectionKey? = null
+    private var backendKey: SelectionKey? = null
 
     val deadline: Long get() = if (backend.isConnected) expireBy else minOf(connectBy, expireBy)
     val finished: Boolean get() = uplink.outputEnded && downlink.outputEnded
@@ -40,12 +41,15 @@ internal class RelayPair(
     fun prepare(now: Long, pauseUp: Boolean, pauseDown: Boolean): Long {
         if (!backend.isConnected) return deadline
 
+        val registeredClient = checkNotNull(clientKey) { NOT_REGISTERED }
+        val registeredBackend = checkNotNull(backendKey) { NOT_REGISTERED }
+
         uplink.shutdown(backend)
         downlink.shutdown(client)
         val upAt = uplink.due(pauseUp)
         val downAt = downlink.due(pauseDown)
-        clientKey.interestOps(interests(uplink, downAt <= now))
-        backendKey.interestOps(interests(downlink, upAt <= now))
+        registeredClient.interestOps(interests(uplink, downAt <= now))
+        registeredBackend.interestOps(interests(downlink, upAt <= now))
 
         var next = deadline
         if (upAt > now) next = minOf(next, upAt)
@@ -85,5 +89,10 @@ internal class RelayPair(
         val write = if (writable) SelectionKey.OP_WRITE else 0
 
         return read or write
+    }
+
+    private companion object {
+
+        private const val NOT_REGISTERED = "The relay pair has not completed selector registration."
     }
 }

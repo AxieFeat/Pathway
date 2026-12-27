@@ -40,7 +40,9 @@ public class TcpFaultRelay private constructor(
      * @throws IllegalStateException If this fixture is closed.
      */
     @Throws(IllegalStateException::class)
-    public fun setPaused(direction: RelayDirection, enabled: Boolean): Unit = state.pause(direction, enabled)
+    public fun setPaused(direction: RelayDirection, enabled: Boolean): Unit {
+        state.pause(direction, enabled)
+    }
 
     /**
      * Entering an outage closes both sockets of every active pair and rejects newly accepted sockets. Leaving it admits only fresh pairs.
@@ -51,7 +53,9 @@ public class TcpFaultRelay private constructor(
      * @throws IllegalStateException If this fixture is closed.
      */
     @Throws(IllegalStateException::class)
-    public fun setOutage(enabled: Boolean): Unit = state.outage(enabled)
+    public fun setOutage(enabled: Boolean): Unit {
+        state.outage(enabled)
+    }
 
     /**
      * Permanently closes the listener and every live pair, releases buffered bytes, and waits for the single worker to exit.
