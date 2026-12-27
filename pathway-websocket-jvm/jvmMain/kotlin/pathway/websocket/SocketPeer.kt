@@ -40,7 +40,8 @@ public interface SocketPeer {
     public fun requestClose()
 
     /**
-     * Immediately releases the admission and byte leases and aborts the underlying connection.
+     * Immediately releases the portable byte and message leases and aborts the underlying connection.
+     * An established connection retains its platform admission while the first disconnect invocation runs.
      */
     public fun cancel()
 }

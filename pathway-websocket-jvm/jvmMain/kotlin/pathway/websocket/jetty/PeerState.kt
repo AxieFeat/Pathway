@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Session
 import org.eclipse.jetty.websocket.api.StatusCode
 import pathway.session.CloseReason
+import pathway.session.OutboundWrite
 import pathway.session.SessionState
 import pathway.session.WebSocketSession
 import pathway.websocket.TerminationOrigin
@@ -34,6 +35,12 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
 
     fun noteOrigin(value: TerminationOrigin) {
         if (origin == null) origin = value
+    }
+
+    fun failWrite(lease: OutboundWrite) {
+        // Record engine provenance in the owner section that retires the portable lease.
+        noteOrigin(TerminationOrigin.TRANSPORT_FAILURE)
+        lease.fail()
     }
 
     fun reject(code: Int) {
@@ -72,7 +79,11 @@ internal class PeerState(private val hub: SocketHub, val core: WebSocketSession)
         }
 
         if (localCode == null && core.state == SessionState.CLOSED) {
-            if (core.closeReason == CloseReason.BACKLOG_EXPIRED) noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
+            when (core.closeReason) {
+                CloseReason.BACKLOG_EXPIRED -> noteOrigin(TerminationOrigin.LOCAL_DEADLINE)
+                CloseReason.WRITE_FAILED -> noteOrigin(TerminationOrigin.TRANSPORT_FAILURE)
+                else -> Unit
+            }
             localCode = when (core.closeReason) {
                 CloseReason.BACKLOG_EXPIRED -> StatusCode.TRY_AGAIN_LATER
                 CloseReason.MESSAGE_TOO_LARGE -> StatusCode.MESSAGE_TOO_LARGE

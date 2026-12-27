@@ -44,7 +44,7 @@ internal class SocketHub(
 
     @Synchronized
     fun reserve(isInbound: Boolean, secureExpected: Boolean = false): JettyPeer? {
-        // Keep a platform slot until the socket really closes, even if its application queues have already been released.
+        // Keep platform admission through the disconnect invocation or terminal close, independently of application queues.
         if (isClosed || peers.size >= options.maxConnections) return null
 
         val core = group.tryOpen(options.session) ?: return null
@@ -75,6 +75,12 @@ internal class SocketHub(
     @Synchronized
     fun admit(peer: JettyPeer) {
         if (!isClosed && peer in peers) unclaimed.add(peer)
+    }
+
+    @Synchronized
+    fun beginClosing(peer: JettyPeer) {
+        // Stop publishing the peer immediately; its closing platform slot still belongs to this hub.
+        unclaimed.remove(peer)
     }
 
     @Synchronized

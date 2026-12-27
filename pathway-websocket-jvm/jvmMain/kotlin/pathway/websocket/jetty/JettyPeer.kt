@@ -152,13 +152,15 @@ internal open class JettyPeer(
                         hub.wake()
                     },
                     { _ ->
-                        synchronized(hub) { action.lease.fail() }
+                        synchronized(hub) { peer.failWrite(action.lease) }
                         finish(StatusCode.ABNORMAL, isAbort = true, origin = TerminationOrigin.TRANSPORT_FAILURE)
                     },
                 )
                 action.socket.sendBinary(ByteBuffer.wrap(action.payload), callback)
             }
-            is EngineAction.Close -> action.socket.close(action.code, "", Callback.from({}, { _ -> cancel() }))
+            is EngineAction.Close -> action.socket.close(action.code, "", Callback.from({}, { _ ->
+                finish(StatusCode.ABNORMAL, isAbort = true, origin = TerminationOrigin.TRANSPORT_FAILURE)
+            }))
             is EngineAction.Abort -> finish(action.code, isAbort = true)
         }
     }
@@ -171,7 +173,7 @@ internal open class JettyPeer(
             peer.assembler.clear()
             peer.trackedWriter?.terminate(checkNotNull(peer.origin))
             if (isAbort) peer.core.cancel() else peer.core.peerClosed()
-            hub.forget(this)
+            hub.beginClosing(this)
 
             val remote = peer.socket
             peer.socket = null
@@ -183,6 +185,7 @@ internal open class JettyPeer(
         try {
             if (isAbort) socket?.disconnect()
         } finally {
+            hub.forget(this)
             // A dependent application callback must never run while the group owner lock is held.
             closed.complete(result)
         }
