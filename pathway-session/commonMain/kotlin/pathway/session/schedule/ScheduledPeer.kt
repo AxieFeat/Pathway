@@ -40,7 +40,10 @@ internal class ScheduledPeer<T : Any>(
         return if (old == null) ScheduleOffer.ACCEPTED else ScheduleOffer.REPLACED
     }
 
-    fun accrue(rounds: Long) = credit.accrue(rounds, heads())
+    fun accrue(rounds: Long) {
+        credit.accrue(rounds, heads())
+    }
+
     fun choice(): ScheduleCredit.LaneChoice? = credit.choice(heads())
     fun roundsNeeded(): Long = credit.roundsNeeded(heads())
 
@@ -132,14 +135,18 @@ internal class ScheduledPeer<T : Any>(
         if (active == null && lanes.all { it.isEmpty() }) credit.idle()
     }
 
-    override fun cancel() = terminate(ScheduleStop.CANCELLED)
+    override fun cancel() {
+        terminate(ScheduleStop.CANCELLED)
+    }
 
     private fun terminate(reason: ScheduleStop) {
         if (stopReason != null) return
         stopReason = reason
         active?.let(::retireActive)
         lanes.forEach { lane ->
-            while (lane.isNotEmpty()) retirePending(lane.removeFirst())
+            while (lane.isNotEmpty()) {
+                retirePending(lane.removeFirst())
+            }
         }
         keyed.clear()
         credit.idle()
@@ -171,7 +178,9 @@ internal class ScheduledPeer<T : Any>(
         retireHeld(record)
     }
 
-    private fun superseded() = accounting { it.supersede() }
+    private fun superseded() {
+        accounting { it.supersede() }
+    }
 
     private inline fun accounting(action: (ScheduleAccount) -> Unit) {
         action(account)
