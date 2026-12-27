@@ -76,10 +76,13 @@ public interface JvmWebSocketServer : AutoCloseable {
 
         /**
          * Starts the selected single tracked-write development listener, restricted to numeric IPv4 loopback.
+         *
          * @param options Admission and session limits.
          * @param limits Separate local detached-write credit.
          * @param port Local port; zero chooses an ephemeral port.
+         *
          * @return Listener whose accepted peers implement [TrackedSocketPeer].
+         *
          * @throws Exception If startup fails.
          */
         @JvmStatic
@@ -90,11 +93,14 @@ public interface JvmWebSocketServer : AutoCloseable {
 
         /**
          * Starts the selected single tracked-write WSS endpoint using the caller's initialized server TLS context.
+         *
          * @param address Interface and port on which to bind.
          * @param context Initialized server-side TLS context.
          * @param options Admission and session limits.
          * @param limits Separate local detached-write credit.
+         *
          * @return Listener whose accepted peers implement [TrackedSocketPeer].
+         *
          * @throws Exception If startup fails.
          */
         @JvmStatic

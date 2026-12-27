@@ -55,10 +55,13 @@ public interface JvmWebSocketClient : AutoCloseable {
 
         /**
          * Starts an explicitly selected single tracked-write client, using the same TLS and endpoint validation.
+         *
          * @param options Admission and session limits.
          * @param limits Separate local detached-write credit.
          * @param trustedCertificates Optional trusted CA store; null selects system trust.
+         *
          * @return Client whose established peers implement [TrackedSocketPeer].
+         *
          * @throws Exception If the engine cannot start.
          */
         @JvmStatic
