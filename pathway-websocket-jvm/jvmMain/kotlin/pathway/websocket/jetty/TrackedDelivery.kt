@@ -1,9 +1,10 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Callback
 import org.eclipse.jetty.websocket.api.StatusCode
-import pathway.websocket.TrackedPeerState.Completion
+import pathway.websocket.TerminationOrigin
+import pathway.websocket.jetty.TrackedPeerState.Completion
 
 internal class TrackedDelivery(
     private val hub: SocketHub,

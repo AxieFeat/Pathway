@@ -1,9 +1,12 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import pathway.session.OfferResult
 import pathway.session.WebSocketSession
+import pathway.websocket.TrackedOffer
+import pathway.websocket.TrackedSocketPeer
+import pathway.websocket.TransportTermination
 
 internal class TrackedJettyPeer(
     hub: SocketHub, core: WebSocketSession, isInbound: Boolean, secureExpected: Boolean,

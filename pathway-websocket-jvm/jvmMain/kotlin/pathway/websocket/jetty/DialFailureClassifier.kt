@@ -1,4 +1,4 @@
-package pathway.websocket.reconnect
+package pathway.websocket.jetty
 
 import java.io.EOFException
 import java.net.ConnectException

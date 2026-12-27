@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import kotlin.time.TimeMark
 import pathway.session.CloseReason
@@ -6,6 +6,9 @@ import pathway.session.OfferResult
 import pathway.session.OutboundWrite
 import pathway.session.SessionState
 import pathway.session.WebSocketSession
+import pathway.websocket.TerminationOrigin
+import pathway.websocket.TrackedOffer
+import pathway.websocket.TrackedWriteState
 
 /**
  * One tracked application write and separate native staging credit, serialized by the endpoint owner lock.

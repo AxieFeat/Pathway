@@ -3,6 +3,7 @@ package pathway.websocket
 import java.net.InetSocketAddress
 import javax.net.ssl.SSLContext
 import kotlin.jvm.JvmStatic
+import pathway.websocket.jetty.JettyServer
 
 /**
  * A listening JVM transport. Cleartext listeners are restricted to IPv4 loopback; other binds require standard TLS.

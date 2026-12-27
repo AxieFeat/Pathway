@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Session
@@ -6,6 +6,7 @@ import org.eclipse.jetty.websocket.api.StatusCode
 import pathway.session.CloseReason
 import pathway.session.SessionState
 import pathway.session.WebSocketSession
+import pathway.websocket.TerminationOrigin
 
 internal class PeerState(private val hub: SocketHub, val core: WebSocketSession) {
 

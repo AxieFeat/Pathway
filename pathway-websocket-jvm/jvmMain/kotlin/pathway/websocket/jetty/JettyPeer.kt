@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.nio.ByteBuffer
 import java.util.concurrent.CompletableFuture
@@ -13,6 +13,10 @@ import org.eclipse.jetty.websocket.api.exceptions.CloseException
 import pathway.session.OfferResult
 import pathway.session.SessionState
 import pathway.session.WebSocketSession
+import pathway.websocket.SocketPeer
+import pathway.websocket.TerminationOrigin
+import pathway.websocket.TrackedOffer
+import pathway.websocket.TransportTermination
 
 internal open class JettyPeer(
     protected val hub: SocketHub,

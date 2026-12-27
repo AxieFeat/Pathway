@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.net.URI
 import java.security.KeyStore
@@ -11,6 +11,12 @@ import org.eclipse.jetty.io.ClientConnector
 import org.eclipse.jetty.util.ssl.SslContextFactory
 import org.eclipse.jetty.websocket.client.ClientUpgradeRequest
 import org.eclipse.jetty.websocket.client.WebSocketClient
+import pathway.websocket.SocketOptions
+import pathway.websocket.SocketPeer
+import pathway.websocket.SocketUsage
+import pathway.websocket.TrackedWebSocketClient
+import pathway.websocket.TrackedWriteLimits
+import pathway.websocket.TrackedWriterUsage
 
 internal class JettyClient(private val engine: WebSocketClient, private val hub: SocketHub) : TrackedWebSocketClient {
 

@@ -1,9 +1,10 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Callback
 import org.eclipse.jetty.websocket.api.Frame
 import org.eclipse.jetty.websocket.api.StatusCode
+import pathway.websocket.TerminationOrigin
 
 internal class JettyReadEvents(
     private val hub: SocketHub,

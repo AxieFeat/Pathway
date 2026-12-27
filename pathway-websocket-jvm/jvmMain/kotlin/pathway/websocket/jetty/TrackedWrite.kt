@@ -1,6 +1,8 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import kotlin.time.TimeMark
+import pathway.websocket.TrackedWriteState
+import pathway.websocket.TrackedWriteTicket
 
 internal class TrackedWrite(val deadline: TimeMark, val credit: NativeWriteLedger.Credit) {
 

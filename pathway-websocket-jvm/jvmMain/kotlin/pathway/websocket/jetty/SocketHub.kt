@@ -1,9 +1,14 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import pathway.session.SessionGroup
+import pathway.websocket.SocketOptions
+import pathway.websocket.SocketPeer
+import pathway.websocket.SocketUsage
+import pathway.websocket.TrackedWriteLimits
+import pathway.websocket.TrackedWriterUsage
 
 internal class SocketHub(
     val options: SocketOptions,

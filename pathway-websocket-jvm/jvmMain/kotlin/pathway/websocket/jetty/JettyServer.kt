@@ -1,12 +1,12 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.net.InetSocketAddress
 import javax.net.ssl.SSLContext
 import org.eclipse.jetty.http.HttpStatus
 import org.eclipse.jetty.http.HttpVersion
-import org.eclipse.jetty.server.NetworkConnectionLimit
 import org.eclipse.jetty.server.HttpConfiguration
 import org.eclipse.jetty.server.HttpConnectionFactory
+import org.eclipse.jetty.server.NetworkConnectionLimit
 import org.eclipse.jetty.server.Response
 import org.eclipse.jetty.server.SecureRequestCustomizer
 import org.eclipse.jetty.server.Server
@@ -15,6 +15,13 @@ import org.eclipse.jetty.server.SslConnectionFactory
 import org.eclipse.jetty.server.handler.ContextHandler
 import org.eclipse.jetty.util.ssl.SslContextFactory
 import org.eclipse.jetty.websocket.server.WebSocketUpgradeHandler
+import pathway.websocket.JvmWebSocketServer
+import pathway.websocket.SocketOptions
+import pathway.websocket.SocketPeer
+import pathway.websocket.SocketUsage
+import pathway.websocket.TrackedWebSocketServer
+import pathway.websocket.TrackedWriteLimits
+import pathway.websocket.TrackedWriterUsage
 
 internal class JettyServer(
     private val engine: Server,

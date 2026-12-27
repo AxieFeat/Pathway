@@ -19,6 +19,8 @@ import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import org.eclipse.jetty.websocket.api.Callback
+import pathway.websocket.jetty.JettyClient
+import pathway.websocket.jetty.NativeBinaryWriter
 import pathway.websocket.reconnect.JvmReconnectController
 
 internal class TrackedSecureWriterTest {

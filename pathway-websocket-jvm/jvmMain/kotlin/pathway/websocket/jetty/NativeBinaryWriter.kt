@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Callback

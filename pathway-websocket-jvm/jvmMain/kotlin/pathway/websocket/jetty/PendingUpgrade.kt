@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.io.IOException
 import org.eclipse.jetty.client.Destination

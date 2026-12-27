@@ -14,6 +14,7 @@ import pathway.session.reconnect.ReconnectStep
 import pathway.session.reconnect.ReconnectStop
 import pathway.websocket.JvmWebSocketClient
 import pathway.websocket.SocketPeer
+import pathway.websocket.jetty.DialFailureClassifier
 
 internal class ReconnectRun(
     private val client: JvmWebSocketClient,

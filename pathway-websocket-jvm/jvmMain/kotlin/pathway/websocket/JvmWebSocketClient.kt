@@ -4,6 +4,7 @@ import java.net.URI
 import java.security.KeyStore
 import java.util.concurrent.CompletableFuture
 import kotlin.jvm.JvmStatic
+import pathway.websocket.jetty.JettyClient
 
 /**
  * A reusable JVM socket client. WSS uses standard certificate validation and hostname verification.

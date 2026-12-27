@@ -1,7 +1,8 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import java.time.Duration
 import org.eclipse.jetty.websocket.api.Configurable
+import pathway.websocket.SocketOptions
 
 internal object JettyConfiguration {
 

@@ -1,4 +1,4 @@
-package pathway.websocket
+package pathway.websocket.jetty
 
 import org.eclipse.jetty.websocket.api.Session
 import pathway.session.OutboundWrite

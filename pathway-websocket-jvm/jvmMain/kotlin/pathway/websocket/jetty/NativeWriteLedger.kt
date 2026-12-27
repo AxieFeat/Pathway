@@ -1,4 +1,7 @@
-package pathway.websocket
+package pathway.websocket.jetty
+
+import pathway.websocket.TrackedWriteLimits
+import pathway.websocket.TrackedWriterUsage
 
 internal class NativeWriteLedger(private val limits: TrackedWriteLimits) {
 
