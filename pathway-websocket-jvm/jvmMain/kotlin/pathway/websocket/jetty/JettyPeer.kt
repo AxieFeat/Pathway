@@ -98,7 +98,7 @@ internal open class JettyPeer(
             peer.isDone
         }
 
-        if (rejected) session.disconnect() else hub.wake()
+        if (rejected) session.disconnectAfterTermination() else hub.wake()
     }
 
     override fun onWebSocketFrame(frame: Frame, callback: Callback) {
@@ -183,7 +183,7 @@ internal open class JettyPeer(
         }
 
         try {
-            if (isAbort) socket?.disconnect()
+            if (isAbort) socket?.disconnectAfterTermination()
         } finally {
             hub.forget(this)
             // A dependent application callback must never run while the group owner lock is held.
