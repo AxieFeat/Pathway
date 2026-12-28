@@ -17,11 +17,10 @@
 
 ```sh
 ./gradlew --no-daemon -Pkotlin.js.yarn=false check
-./gradlew --no-daemon publishAllPublicationsToStagingRepository \
-  -PartifactVersion=<уникальная-версия-ревизии> -PstagingRepository=<абсолютный-каталог>
+./gradlew --no-daemon publishToMavenLocal
 ```
 
-Тесты JVM открывают реальные временные loopback-соединения, включая проверку доверенного/недоверенного TLS, фрагментации, отмены и независимого процесса. Для Wasm проверяется только переносимый session/testkit. Публикация в staging локальная; этот модуль не предоставляет браузерный WebSocket, UDP/QUIC, игровой протокол или удалённый сервис.
+Тесты JVM открывают реальные временные loopback-соединения, включая проверку доверенного/недоверенного TLS, фрагментации, отмены и независимого процесса. Для Wasm проверяется только переносимый session/testkit. Публикация в Maven Local не требует учётных данных. [Локальная интеграция и ручная публикация](docs/project-layout-migration.md). Этот модуль не предоставляет браузерный WebSocket, UDP/QUIC, игровой протокол или удалённый сервис.
 
 ## Ограниченное планирование и отслеживаемая отправка
 

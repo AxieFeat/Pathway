@@ -9,6 +9,9 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        mavenLocal {
+            content { includeGroup("pathway.messaging") }
+        }
         mavenCentral()
     }
 }

@@ -1,6 +1,6 @@
 plugins {
-    id("game.jvm-library")
-    id("game.publishing")
+    id("pathway.jvm-library")
+    id("pathway.publishing")
 }
 
 dependencies {

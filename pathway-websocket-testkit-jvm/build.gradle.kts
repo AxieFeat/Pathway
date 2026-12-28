@@ -1,5 +1,5 @@
 plugins {
-    id("game.jvm-library")
+    id("pathway.jvm-library")
 }
 
 dependencies {

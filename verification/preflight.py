@@ -32,6 +32,7 @@ def main():
         expected, relative = line.split("  ", 1)
         if hashlib.sha256((ROOT / relative).read_bytes()).hexdigest() != expected:
             raise RuntimeError(f"Unreviewed convention change: {relative}")
+    subprocess.check_call([sys.executable, str(ROOT / "verification/project-layout/verify_source_layout.py")])
     # Restrict the check to tracked sources; ignored build outputs can contain generated Kotlin.
     paths = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z", "--", "*.kt"]).decode().split("\0")
     scanned = 0

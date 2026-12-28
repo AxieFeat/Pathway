@@ -2,6 +2,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 
 plugins {
+    id("pathway.base")
     kotlin("jvm")
     application
 }

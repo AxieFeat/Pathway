@@ -3,6 +3,7 @@ import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
+    id("pathway.base")
     kotlin("multiplatform")
 }
 

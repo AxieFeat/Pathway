@@ -1,4 +1,4 @@
 plugins {
-    id("game.kmp-library")
-    id("game.publishing")
+    id("pathway.kmp-library")
+    id("pathway.publishing")
 }

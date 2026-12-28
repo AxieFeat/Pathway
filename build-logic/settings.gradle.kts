@@ -1,4 +1,4 @@
-rootProject.name = "game-build-logic"
+rootProject.name = "pathway-build-logic"
 
 dependencyResolutionManagement {
     repositories {

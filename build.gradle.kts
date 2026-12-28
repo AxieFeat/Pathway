@@ -1,3 +1,3 @@
 plugins {
-    base
+    id("pathway.base")
 }

@@ -1,0 +1,88 @@
+name: Publish Pathway (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Explicit artifact version
+        required: true
+        default: '0.1.0-layout-SNAPSHOT'
+        type: string
+      target:
+        description: Explicit remote repository
+        required: true
+        type: choice
+        options:
+          - github
+          - reposilite
+          - both
+      channel:
+        description: Reposilite channel, matching the version
+        required: true
+        type: choice
+        options:
+          - snapshots
+          - releases
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the wrapper and convention inputs
+        run: |
+          echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check -
+          python3 verification/preflight.py
+      - name: Install the pinned Temurin 25 build
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/temurin25.tar.gz"
+          url='https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz'
+          curl --fail --location --retry 3 "$url" --output "$archive"
+          echo "760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/temurin25"
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP/temurin25" --strip-components=1
+          echo "JAVA_HOME=$RUNNER_TEMP/temurin25" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/temurin25/bin" >> "$GITHUB_PATH"
+      - name: Qualify the checked-out source before publication
+        run: |
+          ./gradlew --no-daemon -p verification/source-quality verifyStyle
+          ./gradlew --no-daemon -Pkotlin.js.yarn=false check
+          git diff --exit-code -- kotlin-js-store/wasm/package-lock.json
+      - name: Publish only the selected remote destination
+        shell: bash
+        env:
+          PUBLISHING_VERSION: ${{ inputs.version }}
+          PUBLISHING_CHANNEL: ${{ inputs.channel }}
+          PUBLISH_TARGET: ${{ inputs.target }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}
+          REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$PUBLISHING_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$ ]] || { echo "Invalid version"; exit 1; }
+          expected_channel=releases
+          [[ "$PUBLISHING_VERSION" != *-SNAPSHOT ]] || expected_channel=snapshots
+          [[ "$PUBLISHING_CHANNEL" == "$expected_channel" ]] || { echo "Channel/version mismatch"; exit 1; }
+          tasks=()
+          case "$PUBLISH_TARGET" in
+            github)
+              tasks+=(publishAllPublicationsToGitHubPackagesRepository)
+              ;;
+            reposilite)
+              tasks+=(publishAllPublicationsToReposiliteRepository)
+              ;;
+            both)
+              tasks+=(publishAllPublicationsToGitHubPackagesRepository publishAllPublicationsToReposiliteRepository)
+              ;;
+            *) echo "Invalid target"; exit 1 ;;
+          esac
+          ./gradlew --no-daemon -PpublishRemote=true "${tasks[@]}"

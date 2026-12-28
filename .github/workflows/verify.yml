@@ -39,8 +39,10 @@ jobs:
           echo "$RUNNER_TEMP/temurin25/bin" >> "$GITHUB_PATH"
       - name: Run positive and negative source-policy controls
         run: ./gradlew --no-daemon -p verification/source-quality verifyStyle
-      - name: Check and stage portable artifacts without credentials
-        run: ./gradlew --no-daemon -Pkotlin.js.yarn=false check publishAllPublicationsToStagingRepository "-PstagingRepository=$RUNNER_TEMP/staging"
+      - name: Check and publish portable artifacts to Maven Local only
+        run: |
+          ./gradlew --no-daemon "-Dmaven.repo.local=$RUNNER_TEMP/pathway-local-maven" -Pkotlin.js.yarn=false check publishToMavenLocal
+          python3 verification/project-layout/verify_local_publications.py --repository "$RUNNER_TEMP/pathway-local-maven"
       - name: Reject unreviewed web package-lock drift
         run: |
           git ls-files --error-unmatch kotlin-js-store/wasm/package-lock.json

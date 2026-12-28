@@ -4,6 +4,7 @@ import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 
 plugins {
+    id("pathway.base")
     kotlin("jvm")
     `java-library`
 }
