@@ -56,7 +56,15 @@ public class OutboundScheduler<T : Any>(
         if (closed || peers.isEmpty()) return null
         val ordered = peers.values.toList()
         val split = ordered.indexOfFirst { it.id >= resumeAt }.let { if (it < 0) 0 else it }
-        val candidates = (ordered.drop(split) + ordered.take(split)).filter { it in ready && it.canClaim }
+        // Keep the peer snapshot and rotated membership checks, but do not copy two slices and concatenate them.
+        val candidates = ArrayList<ScheduledPeer<T>>()
+        var index = split
+        repeat(ordered.size) {
+            val peer = ordered[index]
+            if (peer in ready && peer.canClaim) candidates.add(peer)
+            index++
+            if (index == ordered.size) index = 0
+        }
         if (candidates.isEmpty()) return null
         candidates.forEach { it.accrue(1L) }
         val chosen = eligible(candidates) ?: run {
