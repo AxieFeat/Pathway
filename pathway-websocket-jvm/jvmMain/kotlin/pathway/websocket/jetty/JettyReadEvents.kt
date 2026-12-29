@@ -4,7 +4,6 @@ import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Callback
 import org.eclipse.jetty.websocket.api.Frame
 import org.eclipse.jetty.websocket.api.StatusCode
-import pathway.websocket.TerminationOrigin
 
 internal class JettyReadEvents(
     private val hub: SocketHub,
@@ -52,22 +51,12 @@ internal class JettyReadEvents(
             return
         }
 
-        // The input buffer remains borrowed until the matching PONG write finishes; one demand bounds outstanding replies.
-        val reply = Callback.from(
-            {
-                synchronized(hub) { peer.isDemanded = false }
-                callback.succeed()
-                hub.wake()
-            },
-            { cause ->
-                callback.fail(cause)
-                cancel()
-            },
-        )
+        // The input remains borrowed until the matching PONG write and acknowledgement finish.
+        val completion = PongCompletion(hub, peer, callback, cancel)
         try {
-            socket.sendPong(payload, reply)
+            socket.sendPong(payload, completion.reply)
         } catch (failure: RuntimeException) {
-            reply.fail(failure)
+            completion.submissionFailed(failure)
         }
     }
 
