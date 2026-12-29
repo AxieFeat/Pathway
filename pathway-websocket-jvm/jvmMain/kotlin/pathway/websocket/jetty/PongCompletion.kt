@@ -18,14 +18,27 @@ internal class PongCompletion(
 ) {
 
     private var completed = false
+    private var cancelled = false
 
     val reply = Callback.from({ succeed() }, { cause -> fail(cause) })
 
-    fun submissionFailed(failure: RuntimeException) {
+    fun submissionFailed(failure: Throwable) {
         // A synchronous engine call can have already invoked its completion. Never acknowledge the input twice.
-        if (failOnce(failure)) return
+        if (!claim()) {
+            cancelPreserving(failure)
+            throw failure
+        }
+        if (failure is RuntimeException) {
+            terminate(failure)
+            return
+        }
 
-        cancelPreserving(failure)
+        // Fatal submission errors remain primary even if acknowledging or retiring the peer also fails.
+        try {
+            terminate(failure)
+        } catch (secondary: Throwable) {
+            if (secondary !== failure) failure.addSuppressed(secondary)
+        }
         throw failure
     }
 
@@ -43,11 +56,10 @@ internal class PongCompletion(
     }
 
     private fun fail(cause: Throwable) {
-        failOnce(cause)
+        if (claim()) terminate(cause)
     }
 
-    private fun failOnce(cause: Throwable): Boolean {
-        if (!claim()) return false
+    private fun terminate(cause: Throwable) {
         try {
             input.fail(cause)
         } catch (failure: Throwable) {
@@ -55,9 +67,7 @@ internal class PongCompletion(
             cancelPreserving(failure)
             throw failure
         }
-        cancel()
-
-        return true
+        cancelOnce()
     }
 
     private fun claim(): Boolean = synchronized(hub) {
@@ -67,9 +77,17 @@ internal class PongCompletion(
         true
     }
 
+    private fun cancelOnce() {
+        synchronized(hub) {
+            if (cancelled) return
+            cancelled = true
+        }
+        cancel()
+    }
+
     private fun cancelPreserving(failure: Throwable) {
         try {
-            cancel()
+            cancelOnce()
         } catch (closing: Throwable) {
             if (closing !== failure) failure.addSuppressed(closing)
         }

@@ -25,6 +25,7 @@ internal class PongTestSocket(private val mode: Mode) {
     val demands: Int get() = demandCounter.get()
     val disconnects: Int get() = disconnectCounter.get()
     val submissionFailure = IllegalStateException(SUBMISSION_FAILURE)
+    val fatalSubmissionFailure = AssertionError(SUBMISSION_FAILURE)
 
     val session = Proxy.newProxyInstance(Session::class.java.classLoader, arrayOf(Session::class.java)) { _, method, arguments ->
         when (method.name) {
@@ -51,6 +52,7 @@ internal class PongTestSocket(private val mode: Mode) {
                     Mode.HELD -> Unit
                     Mode.INLINE_SUCCESS -> callback.succeed()
                     Mode.THROW -> throw submissionFailure
+                    Mode.THROW_FATAL -> throw fatalSubmissionFailure
                 }
                 null
             }
@@ -81,6 +83,7 @@ internal class PongTestSocket(private val mode: Mode) {
         HELD,
         INLINE_SUCCESS,
         THROW,
+        THROW_FATAL,
     }
 
     private companion object {

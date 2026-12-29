@@ -4,6 +4,7 @@ import java.nio.ByteBuffer
 import org.eclipse.jetty.websocket.api.Callback
 import org.eclipse.jetty.websocket.api.Frame
 import org.eclipse.jetty.websocket.api.StatusCode
+import pathway.websocket.TerminationOrigin
 
 internal class JettyReadEvents(
     private val hub: SocketHub,
@@ -55,7 +56,7 @@ internal class JettyReadEvents(
         val completion = PongCompletion(hub, peer, callback, cancel)
         try {
             socket.sendPong(payload, completion.reply)
-        } catch (failure: RuntimeException) {
+        } catch (failure: Throwable) {
             completion.submissionFailed(failure)
         }
     }
