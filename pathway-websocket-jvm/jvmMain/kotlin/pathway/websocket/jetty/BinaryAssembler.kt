@@ -45,14 +45,29 @@ internal class BinaryAssembler(private val hub: SocketHub) {
         if (!isLast) return null
 
         try {
-            // The engine recycles the supplied buffer after the callback. Nothing from Jetty crosses the portable boundary.
-            val complete = buffer?.copyOf(total) ?: ByteArray(total).also { assembled -> part.get(assembled) }
+            // Portable receive admission takes its own synchronous snapshot before the borrowed frame is acknowledged.
+            val complete = snapshotInput(part, buffer, total)
             if (core.receiveBinary(complete) == OfferResult.WOULD_BLOCK) return StatusCode.TRY_AGAIN_LATER
         } finally {
             clear()
         }
 
         return null
+    }
+
+    private fun snapshotInput(part: ByteBuffer, buffer: ByteArray?, total: Int): ByteArray {
+        if (buffer != null) return if (buffer.size == total) buffer else buffer.copyOf(total)
+
+        // An entire heap array needs no intermediate copy. Never expose a prefix, tail, or adjacent sliced storage.
+        if (part.hasArray() && part.arrayOffset() == 0 && part.position() == 0) {
+            val bytes = part.array()
+            if (bytes.size == total) {
+                part.position(part.limit())
+                return bytes
+            }
+        }
+
+        return ByteArray(total).also { assembled -> part.get(assembled) }
     }
 
     fun clear() {

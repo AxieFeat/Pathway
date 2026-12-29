@@ -1,0 +1,19 @@
+# Avoid redundant intermediate binary snapshots
+
+## Source evidence
+
+`BinaryAssembler.add` constructed a fresh byte array for every completed native frame (or `copyOf(total)` for assembled fragments). The portable `SimpleWebSocketSession.receiveBinary` calls `MessageQueue.offer`, which admits only after checking per-connection bytes/messages and the group budget. `RetainedMessage` then synchronously performs its own `payload.copyOf()`. The source thus contains two full copies even when the frame already supplies its entire writable heap array, and another complete copy when the fragmentation scratch is exactly the complete bound. `SessionLimits.MAX_MESSAGE_BYTES` is 65,536. The engine buffer is borrowed through `JettyReadEvents.accept` and is acknowledged only after the synchronous owner section returns. The portable retained snapshot does not contain a mutable native array accessor.
+
+## Change and ownership
+
+Use the native array directly as *input to the synchronous snapshot* only if the writable heap buffer spans that entire array: `hasArray`, zero array offset, zero position and exact remaining length. Advance its position to the same limit as the original `get`. Direct, read-only, offset and partial backing arrays retain their bounded copy path; surrounding bytes can never reach the queue. For fragments, the already reserved full-capacity scratch can serve as input when its length equals the assembled message length; shorter completed fragments still trim to exactly their length. The receiver's own copy, original byte/count/deadline admission and fragment scratch budget/cleanup remain unchanged. No caller-owned mutable native array persists in the portable queue. No public API, wire format, dependency, outbound path, limits or default changed.
+
+A qualifying full-sized frame now avoids one 65,536-byte array allocation and one 65,536-byte copy before portable admission; exact whole heap-backed small frames avoid one allocation and copy of their own size. This is a source-operation count, not measured heap consumption, throughput or latency; Jetty may frequently use direct/read-only/sliced buffers and those paths deliberately keep their original copy. On send, `ByteBuffer.wrap` itself does not copy payload. The separate `lease.bytes.copy()` remains necessary because async native write memory can outlive portable lease revocation; tracked mode already accounts for the detached array until its exact callback or terminal endpoint stop. Do not remove that ownership boundary for a nominal zero-copy result.
+
+## Verification
+
+The new JVM fixture exercises actual `BinaryAssembler` plus a real portable `SessionGroup` and delegated session observer, under the hub owner lock. Its exact whole-array identity proves the unnecessary intermediate array is bypassed. Native/storage mutation after synchronous admission, direct/read-only/offset/sliced/partial array controls, full-limit and short fragmented assemblies, empty messages, immutable read borrow release, exhausted inbound count, position consumption and scratch refunds verify boundary behavior and unchanged accounting. The existing real maximum-size, fragmented and slow-consumer WS/WSS cases remain required for qualification. Source preflight and diff checks only; Kotlin/JVM, Gradle and actual network execution remain pending.
+
+## Follow-up measurement
+
+Before pursuing an API-level receive range or ownership-transfer design, measure a warmed loopback and verified TLS pair with 64 B, 1 KiB, 16 KiB, 65,536 B, fragmented/unfragmented frames, slow consumers and withheld completion. Record native frame buffer categories, accepted/rejected admissions, bytes/op and allocation sites (JFR), payload-rate/CPU/tail latency, RSS and tracked writer credit. Treat copy removal beyond the exact-array case as a separate design/testing decision; do not infer direct or offset-buffer throughput from this source change.
