@@ -118,9 +118,9 @@ internal open class JettyPeer(
         }
     }
 
-    override fun onWebSocketClose(statusCode: Int, reason: String?, callback: Callback) {
+    override fun onWebSocketClose(statusCode: Int, reason: String?, callback: Callback) = try {
         callback.succeed()
-        // A genuine engine-only abnormal close cannot be a decoded wire CLOSE. Previously noted local intent still wins.
+    } finally {
         val origin = if (statusCode == StatusCode.ABNORMAL) TerminationOrigin.TRANSPORT_FAILURE else TerminationOrigin.UNKNOWN
         finish(statusCode, isAbort = false, origin = origin)
     }
