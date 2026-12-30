@@ -65,6 +65,9 @@ public class OutboundScheduler<T : Any>(
             index++
             if (index == ordered.size) index = 0
         }
+        // Ready membership may retire or select an already visited peer. Keep only still claimable
+        // members of the original snapshot, before their credit or the rotating cursor can change.
+        candidates.removeAll { !it.canClaim }
         if (candidates.isEmpty()) return null
         candidates.forEach { it.accrue(1L) }
         val chosen = eligible(candidates) ?: run {
